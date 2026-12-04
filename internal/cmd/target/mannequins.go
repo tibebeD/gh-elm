@@ -51,6 +51,7 @@ func newMannequinListCmd() *cobra.Command {
 		output           string
 		includeReclaimed bool
 		targetURL        string
+		targetAPIURL     string
 		targetToken      string
 	)
 
@@ -80,7 +81,7 @@ func newMannequinListCmd() *cobra.Command {
 				return err
 			}
 
-			client, targetURLResolved, err := mannequinClient(targetURL, targetToken)
+			client, targetURLResolved, err := mannequinClient(targetURL, targetAPIURL, targetToken)
 			if err != nil {
 				return err
 			}
@@ -128,6 +129,7 @@ func newMannequinListCmd() *cobra.Command {
 	cmd.Flags().StringVar(&output, "output", "", "Write the CSV to this file instead of stdout.")
 	cmd.Flags().BoolVar(&includeReclaimed, "include-reclaimed", false, "Include mannequins that have already been reclaimed.")
 	cmd.Flags().StringVar(&targetURL, "target-url", "", "Override the target API base URL.")
+	cmd.Flags().StringVar(&targetAPIURL, "target-api-url", "", "Target API base URL used verbatim, for example a proxy.")
 	cmd.Flags().StringVar(&targetToken, "target-token", "", "Override the target API token.")
 	_ = cmd.Flags().MarkHidden("github-org")
 
@@ -148,6 +150,7 @@ func newMannequinReclaimCmd() *cobra.Command {
 		skipInvitation bool
 		noPrompt       bool
 		targetURL      string
+		targetAPIURL   string
 		targetToken    string
 	)
 
@@ -213,7 +216,7 @@ func newMannequinReclaimCmd() *cobra.Command {
 				}
 			}
 
-			client, targetURLResolved, err := mannequinClient(targetURL, targetToken)
+			client, targetURLResolved, err := mannequinClient(targetURL, targetAPIURL, targetToken)
 			if err != nil {
 				return err
 			}
@@ -272,6 +275,7 @@ func newMannequinReclaimCmd() *cobra.Command {
 	cmd.Flags().BoolVar(&skipInvitation, "skip-invitation", false, "Reattribute immediately without the invitation email (EMU orgs only).")
 	cmd.Flags().BoolVar(&noPrompt, "no-prompt", false, "Do not prompt for confirmation (--skip-invitation or bot reclaims).")
 	cmd.Flags().StringVar(&targetURL, "target-url", "", "Override the target API base URL.")
+	cmd.Flags().StringVar(&targetAPIURL, "target-api-url", "", "Target API base URL used verbatim, for example a proxy.")
 	cmd.Flags().StringVar(&targetToken, "target-token", "", "Override the target API token.")
 	_ = cmd.Flags().MarkHidden("github-org")
 
@@ -361,12 +365,12 @@ func confirmBotReclaims(cmd *cobra.Command, log mannequinLogger, records []ghapi
 // returns a ready GitHub API client plus the resolved base URL for error
 // messages. It mirrors targetClient but returns a *ghapi.Client for the
 // mannequin commands' GraphQL/REST calls.
-func mannequinClient(targetURL, targetToken string) (*ghapi.Client, string, error) {
+func mannequinClient(targetURL, targetAPIURL, targetToken string) (*ghapi.Client, string, error) {
 	resolver, err := endpoints.NewResolver()
 	if err != nil {
 		return nil, "", err
 	}
-	ep, err := resolver.Target(targetURL, targetToken)
+	ep, err := resolver.TargetWithAPIURL(targetURL, targetAPIURL, targetToken)
 	if err != nil {
 		return nil, "", err
 	}
